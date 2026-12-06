@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WCA Wrapped</title>
+<style>
+  :root {
+    --ink: #fff;
+    --dim: rgba(255,255,255,.72);
+    --font: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; min-width: 320px; background: #08080c; color: var(--ink); font-family: var(--font); }
+  body { overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  button, input, select { font: inherit; }
+
+  /* ---------- landing ---------- */
+  #landing, #loading {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding: 24px; overflow: hidden;
+    background: radial-gradient(1200px 700px at 15% 10%, #3b1d8f 0%, transparent 60%),
+                radial-gradient(900px 700px at 90% 90%, #0f7a5a 0%, transparent 55%), #08080c;
+  }
+  .land-card { position: relative; z-index: 2; width: min(520px, 100%); text-align: center; }
+  .kicker { letter-spacing: .32em; text-transform: uppercase; font-weight: 700; font-size: 13px; color: var(--dim); }
+  .mega { font-weight: 900; font-size: clamp(54px, 13vw, 104px); line-height: .9; margin: 14px 0 6px; letter-spacing: -.04em; }
+  .mega .yr { display: block; background: linear-gradient(90deg, #ffd500, #ff5800, #ff2d87, #7c5cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .land-sub { color: var(--dim); font-size: 17px; margin: 14px 0 28px; line-height: 1.45; }
+  .form { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .form input {
+    flex: 1 1 220px; min-width: 0; padding: 16px 18px; border-radius: 999px; border: 2px solid rgba(255,255,255,.18);
+    background: rgba(255,255,255,.07); color: #fff; font-size: 20px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; outline: none;
+  }
+  .form input:focus { border-color: #1ed760; background: rgba(255,255,255,.1); }
+  .form select {
+    padding: 16px 14px; border-radius: 999px; border: 2px solid rgba(255,255,255,.18); background: #1a1a22; color: #fff; font-size: 18px; font-weight: 700;
+  }
+  .btn {
+    padding: 16px 28px; border-radius: 999px; border: 0; background: #1ed760; color: #06210f; font-weight: 800; font-size: 18px; cursor: pointer;
+    transition: transform .15s ease, filter .15s;
+  }
+  .btn:hover { transform: scale(1.04); filter: brightness(1.08); }
+  .btn.ghost { background: rgba(255,255,255,.12); color: #fff; }
+  .err { color: #ff8a8a; min-height: 24px; margin-top: 14px; font-weight: 600; }
+  .fine { color: rgba(255,255,255,.45); font-size: 13px; margin-top: 26px; line-height: 1.5; }
+  .fine a { color: rgba(255,255,255,.7); }
+
+  /* floating stickers */
+  .stickers { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .stk { position: absolute; border-radius: 22%; opacity: .9; animation: drift 14s ease-in-out infinite alternate; box-shadow: inset 0 -6px 0 rgba(0,0,0,.18); }
+  @keyframes drift {
+    from { transform: translate(0,0) rotate(var(--r0)); }
+    to   { transform: translate(var(--dx), var(--dy)) rotate(var(--r1)); }
+  }
+
+  /* ---------- loading ---------- */
+  #loading { display: none; flex-direction: column; gap: 26px; }
+  .spin-cube { display: grid; grid-template-columns: repeat(3, 26px); gap: 5px; animation: spin 2.4s cubic-bezier(.7,0,.3,1) infinite; }
+  .spin-cube i { width: 26px; height: 26px; border-radius: 6px; animation: flip 1.2s ease-in-out infinite; }
+  @keyframes spin { 0%{transform:rotate(0)} 50%{transform:rotate(90deg)} 100%{transform:rotate(180deg)} }
+  @keyframes flip { 0%,100%{filter:none} 50%{filter:brightness(1.5)} }
+  #loadMsg { font-size: 20px; font-weight: 700; color: var(--dim); text-align: center; }
+
+  /* ---------- story ---------- */
+  #story { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #000; }
+  #stage {
+    position: relative; height: 100%; width: 100%; max-width: calc(100vh * 0.5625); max-height: 100%;
+    overflow: hidden; user-select: none;
+  }
+  @media (min-aspect-ratio: 10/16) { #stage { border-radius: 18px; height: min(100%, 940px); max-width: 530px; box-shadow: 0 30px 120px rgba(0,0,0,.6); } }
+  .bars { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 4px; z-index: 20; }
+  .bars span { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,.3); overflow: hidden; }
+  .bars span.done { background: #fff; }
+  .bars span.cur { background: rgba(255,255,255,.3); }
+  .bars span.cur::after { content: ""; display: block; height: 100%; width: 100%; background: #fff; animation: fill .6s ease-out forwards; transform-origin: left; }
+  @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .topbar { position: absolute; top: 24px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; z-index: 21; font-size: 13px; font-weight: 700; color: rgba(255,255,255,.85); }
+  .topbar button { background: rgba(0,0,0,.25); color: #fff; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-weight: 700; font-size: 13px; }
+  .tapzone { position: absolute; top: 60px; bottom: 0; z-index: 10; cursor: pointer; }
+  .tapzone.l { left: 0; width: 30%; }
+  .tapzone.r { right: 0; width: 70%; }
+
+  .slide {
+    position: absolute; inset: 0; padding: 78px 28px 40px; display: flex; flex-direction: column; justify-content: center;
+    opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility .45s; overflow: hidden;
+  }
+  .slide.active { opacity: 1; visibility: visible; }
+  .slide > .content { position: relative; z-index: 2; transform-origin: center center; text-shadow: 0 1px 3px rgba(0,0,0,.28); }
+  .slide .interactive { position: relative; z-index: 15; }
+
+  .bg-purple { background: linear-gradient(160deg, #4b1fd1 0%, #9b1fd1 55%, #ff2d87 100%); }
+  .bg-green  { background: linear-gradient(160deg, #0a5a3a 0%, #17a35a 60%, #b6f23b 100%); }
+  .bg-orange { background: linear-gradient(160deg, #ff3d00 0%, #ff7a00 55%, #ffd500 100%); }
+  .bg-blue   { background: linear-gradient(160deg, #001a66 0%, #0046ad 55%, #19c3ff 100%); }
+  .bg-pink   { background: linear-gradient(160deg, #ff2d87 0%, #ff6a5c 60%, #ffc28a 100%); }
+  .bg-dark   { background: radial-gradient(700px 500px at 80% 0%, #2c2c6e 0%, transparent 60%), radial-gradient(600px 500px at 0% 100%, #6e2c4f 0%, transparent 60%), #0d0d14; }
+  .bg-gold   { background: linear-gradient(160deg, #3a2400 0%, #8a5a00 50%, #ffcc33 100%); }
+  .bg-teal   { background: linear-gradient(160deg, #002b36 0%, #006d77 55%, #83c5be 100%); }
+  .bg-red    { background: linear-gradient(160deg, #2b0010 0%, #a3001b 55%, #ff5d5d 100%); }
+  .bg-lime   { background: linear-gradient(160deg, #1f2b00 0%, #4f7a00 50%, #d4ff3b 100%); }
+
+  .eyebrow { font-size: 15px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; opacity: .85; }
+  .h1 { font-size: clamp(34px, 8.6vh, 58px); font-weight: 900; line-height: .98; letter-spacing: -.035em; margin: 10px 0 0; overflow-wrap: anywhere; }
+  .h1.long { font-size: clamp(28px, 6.4vh, 42px); line-height: 1.02; }
+  .h2 { font-size: clamp(22px, 4.2vh, 30px); font-weight: 800; line-height: 1.12; letter-spacing: -.02em; margin: 8px 0 0; }
+  .big { font-size: clamp(76px, 19vh, 150px); font-weight: 900; line-height: .9; letter-spacing: -.05em; margin: 6px 0; font-variant-numeric: tabular-nums; }
+  .big.small { font-size: clamp(54px, 12vh, 96px); }
+  .p { font-size: 18px; line-height: 1.42; font-weight: 600; opacity: .92; margin: 14px 0 0; }
+  .muted { opacity: .7; }
+  .note { font-size: 14px; opacity: .88; margin-top: 18px; line-height: 1.4; font-weight: 600; }
+
+  .list { margin-top: 20px; display: flex; flex-direction: column; gap: 9px; }
+  .row { display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,.26); border-radius: 14px; padding: 10px 14px; }
+  .row .n { font-size: 26px; font-weight: 900; width: 30px; opacity: .9; font-variant-numeric: tabular-nums; }
+  .row .t { flex: 1; min-width: 0; }
+  .row .t b { display: block; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .t small { display: block; font-size: 13px; opacity: .9; font-weight: 700; }
+  .row .v { font-weight: 900; font-size: 18px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .barfill { height: 5px; border-radius: 4px; background: rgba(255,255,255,.85); margin-top: 6px; transform-origin: left; transform: scaleX(0); }
+  .slide.active .barfill { animation: grow 1s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: var(--d, .4s); }
+  @keyframes grow { to { transform: scaleX(var(--w)); } }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 18px; }
+  .chip { background: rgba(0,0,0,.3); border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 700; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+  .tile { background: rgba(0,0,0,.28); border-radius: 16px; padding: 14px; }
+  .tile .k { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+  .tile .val { font-size: 30px; font-weight: 900; letter-spacing: -.03em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tile .s { font-size: 13px; opacity: .9; font-weight: 700; margin-top: 2px; }
+
+  .medals { display: flex; gap: 14px; margin-top: 18px; }
+  .medal { flex: 1; text-align: center; border-radius: 18px; padding: 14px 6px; background: rgba(0,0,0,.22); }
+  .medal .disc { width: 54px; height: 54px; border-radius: 50%; margin: 0 auto 8px; display: grid; place-items: center; font-weight: 900; font-size: 24px; color: #222; box-shadow: inset 0 -5px 0 rgba(0,0,0,.2); }
+  .disc.gold { background: radial-gradient(circle at 35% 30%, #fff6b0, #ffcc00 50%, #c99400); }
+  .disc.silv { background: radial-gradient(circle at 35% 30%, #ffffff, #c7ccd6 50%, #8d95a3); }
+  .disc.brnz { background: radial-gradient(circle at 35% 30%, #ffd9b3, #d9863f 50%, #9c5a20); }
+  .medal .c { font-size: 34px; font-weight: 900; }
+
+  .vs { display: flex; align-items: center; gap: 12px; margin-top: 16px; font-weight: 900; }
+  .vs .old { font-size: 26px; opacity: .55; text-decoration: line-through; }
+  .vs .arrow { font-size: 26px; opacity: .8; }
+  .vs .new { font-size: 44px; letter-spacing: -.03em; }
+
+  .flag { height: .82em; width: auto; border-radius: 3px; vertical-align: -0.06em; margin-right: .18em; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+  .persona-emoji { font-size: 92px; line-height: 1; }
+
+  /* entrance animations — only on the active slide */
+  .pop { opacity: 0; transform: translateY(26px) scale(.98); }
+  .slide.active .pop { animation: popIn .7s cubic-bezier(.2,.9,.25,1.1) forwards; animation-delay: var(--d, 0s); }
+  @keyframes popIn { to { opacity: 1; transform: none; } }
+  .slide.active .zoom { animation: zoomIn .9s cubic-bezier(.2,.9,.2,1.15) forwards; animation-delay: var(--d, .15s); opacity: 0; transform: scale(.4); }
+  @keyframes zoomIn { to { opacity: 1; transform: scale(1); } }
+
+  .end-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .end-actions .btn { padding: 12px 18px; font-size: 15px; }
+  #toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(80px); background: #fff; color: #111; padding: 10px 18px; border-radius: 999px; font-weight: 800; transition: transform .3s; z-index: 50; }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<section id="landing">
+  <div class="stickers" id="landStickers"></div>
+  <div class="land-card">
+    <div class="kicker">Your year in cubing</div>
+    <div class="mega">WCA<br>Wrapped<span class="yr" id="landYear">2026</span></div>
+    <div class="land-sub">Type your WCA ID and get your competition year:<br>comps, PRs, podiums, your top events and your rival.</div>
+    <form class="form" id="form" autocomplete="off">
+      <input id="wcaId" placeholder="1982THAI01" maxlength="10" spellcheck="false" aria-label="WCA ID">
+      <select id="year" aria-label="Year"></select>
+      <button class="btn" type="submit">Wrap it</button>
+    </form>
+    <div class="err" id="err"></div>
+    <div class="fine">Data comes live from the official <a href="https://www.worldcubeassociation.org/" target="_blank" rel="noopener">WCA</a> API. Results only show once the organisers post them.<br>Tap or press → to go forward, ← to go back.</div>
+  </div>
+</section>
+
+<section id="loading">
+  <div class="stickers" id="loadStickers"></div>
+  <div class="spin-cube" id="spinCube"></div>
+  <div id="loadMsg">Scrambling your year…</div>
+</section>
+
+<section id="story">
+  <div id="stage">
+    <div class="bars" id="bars"></div>
+    <div class="topbar"><span id="who"></span><span><button id="closeBtn" type="button">✕ New</button></span></div>
+    <div class="tapzone l" id="tapL"></div>
+    <div class="tapzone r" id="tapR"></div>
+    <div id="slides"></div>
+  </div>
+</section>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const API = "https://www.worldcubeassociation.org/api/v0";
+const NOW = new Date();
+const THIS_YEAR = NOW.getFullYear();
+const CUBE = ["#ffffff", "#ffd500", "#ff5800", "#b71234", "#0046ad", "#009b48"];
+
+const EVENTS = {
+  "333": "3x3x3", "222": "2x2x2", "444": "4x4x4", "555": "5x5x5", "666": "6x6x6", "777": "7x7x7",
+  "333bf": "3x3 Blindfolded", "333fm": "Fewest Moves", "333oh": "3x3 One-Handed", "clock": "Clock",
+  "minx": "Megaminx", "pyram": "Pyraminx", "skewb": "Skewb", "sq1": "Square-1", "444bf": "4x4 Blindfolded",
+  "555bf": "5x5 Blindfolded", "333mbf": "Multi-Blind", "333ft": "3x3 With Feet", "magic": "Magic",
+  "mmagic": "Master Magic", "333mbo": "Multi-Blind (old)",
+};
+const evName = (e) => EVENTS[e] || e;
+// order rounds inside one competition
+const ROUND_RANK = { "0": 0, "h": 0, "1": 1, "d": 1, "2": 2, "e": 2, "3": 3, "g": 3, "b": 3.5, "c": 4, "f": 4 };
+const isFinal = (r) => r.round_type_id === "f" || r.round_type_id === "c";
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+/* ---------------- helpers ---------------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtInt = (n) => Math.round(n).toLocaleString("en-US");
+// Windows has no flag emoji, so use small flag images (hidden if they fail to load)
+const flag = (iso2) => (iso2 && /^[A-Z]{2}$/.test(iso2))
+  ? `<img class="flag" src="https://flagcdn.com/w40/${iso2.toLowerCase()}.png" alt="${iso2}" onerror="this.remove()">` : "";
+const ordinal = (n) => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
+function fmtDiff(event, kind, d) {
+  if (event === "333fm") { const m = kind === "average" ? d / 100 : d; return `${kind === "average" ? m.toFixed(2) : m} ${m === 1 ? "move" : "moves"}`; }
+  return d >= 6000 ? fmtCs(d) : `${(d / 100).toFixed(2)} s`;
+}
+const topPct = (rank, total) => { const p = 100 * rank / total; return p < 1 ? p.toFixed(1) : String(Math.ceil(p)); };
+// headline class for names: a long word or long text gets a smaller size so it fits a phone
+const h1For = (txt) => "h1" + (txt.length > 18 || Math.max(...txt.split(/\s+/).map((w) => w.length)) > 10 ? " long" : "");
+const plural = (n, one, many) => `${fmtInt(n)} ${n === 1 ? one : (many || one + "s")}`;
+
+function fmtCs(cs) {
+  if (cs >= 6000) {
+    const m = Math.floor(cs / 6000), rest = cs - m * 6000;
+    return `${m}:${(rest / 100).toFixed(2).padStart(5, "0")}`;
+  }
+  return (cs / 100).toFixed(2);
+}
+function fmtResult(event, v, isAvg) {
+  if (v === -1) return "DNF";
+  if (v === -2) return "DNS";
+  if (!v) return "–";
+  if (event === "333fm") return isAvg ? (v / 100).toFixed(2) : String(v);
+  if (event === "333mbf") {
+    const dd = Math.floor(v / 1e7), tt = Math.floor(v / 100) % 1e5, mm = v % 100;
+    const solved = 99 - dd + mm, att = solved + mm;
+    return `${solved}/${att}` + (tt !== 99999 ? ` ${Math.floor(tt / 60)}:${String(tt % 60).padStart(2, "0")}` : "");
+  }
+  return fmtCs(v);
+}
+function fmtDuration(cs) {
+  const s = Math.round(cs / 100), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  if (h) return `${h} h ${m} min`;
+  if (m) return `${m} min ${sec} s`;
+  return `${sec} s`;
+}
+function kmBetween(a, b) {
+  const R = 6371, r = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function shortDate(d) { const x = new Date(d + "T00:00:00"); return `${x.getDate()} ${MONTHS[x.getMonth()].slice(0, 3)}`; }
+function firstName(name) { return name.replace(/\s*\(.*\)\s*/, "").trim().split(/\s+/)[0]; }
+function cleanName(name) { return name.replace(/\s*\(.*\)\s*/, "").trim(); }
+
+function stickers(el, n, seed) {
+  let s = seed || 7;
+  const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  let html = "";
+  for (let i = 0; i < n; i++) {
+    const size = 26 + rnd() * 54;
+    html += `<i class="stk" style="left:${(rnd() * 100).toFixed(1)}%;top:${(rnd() * 100).toFixed(1)}%;width:${size}px;height:${size}px;` +
+      `background:${CUBE[Math.floor(rnd() * 6)]};opacity:${(.18 + rnd() * .35).toFixed(2)};--r0:${Math.round(rnd() * 90)}deg;--r1:${Math.round(rnd() * 360)}deg;` +
+      `--dx:${Math.round(rnd() * 80 - 40)}px;--dy:${Math.round(rnd() * 80 - 40)}px;animation-duration:${(9 + rnd() * 10).toFixed(1)}s"></i>`;
+  }
+  el.innerHTML = html;
+}
+
+async function getJSON(url) {
+  const res = await fetch(url);
+  if (res.status === 404) { const e = new Error("notfound"); e.code = 404; throw e; }
+  if (!res.ok) throw new Error(`WCA API answered ${res.status}`);
+  return res.json();
+}
+
+/* ---------------- stats ---------------- */
+function computeStats(data, year) {
+  const { person, comps, results } = data;
+  const compById = new Map(comps.map((c) => [c.id, c]));
+  const yr = String(year);
+  const dateOf = (r) => (compById.get(r.competition_id) || {}).start_date || "0000-00-00";
+
+  const sorted = results.slice().sort((a, b) =>
+    dateOf(a).localeCompare(dateOf(b)) || (ROUND_RANK[a.round_type_id] ?? 2) - (ROUND_RANK[b.round_type_id] ?? 2));
+
+  // PR walk over the whole career
+  const best = {}; // event -> {single, average}
+  const prs = [];  // PRs set in the year
+  const preYear = {}; // event -> {single, average} before the year started
+  const firstTimers = new Set();
+  let miss = null; // closest non-PR result to the PR at that moment
+  for (const r of sorted) {
+    const d = dateOf(r);
+    const inYear = d.startsWith(yr);
+    if (!best[r.event_id]) {
+      best[r.event_id] = { single: 0, average: 0 };
+      if (inYear) firstTimers.add(r.event_id);
+    }
+    if (inYear && !preYear[r.event_id]) preYear[r.event_id] = { ...best[r.event_id] };
+    if (d.slice(0, 4) > yr) continue;
+    for (const kind of ["single", "average"]) {
+      const v = kind === "single" ? r.best : r.average;
+      if (v > 0 && (!best[r.event_id][kind] || v < best[r.event_id][kind])) {
+        if (inYear) prs.push({ event: r.event_id, kind, from: best[r.event_id][kind], to: v, comp: r.competition_id, date: d });
+        best[r.event_id][kind] = v;
+      } else if (inYear && v > 0 && r.event_id !== "333mbf" && r.event_id !== "333mbo") {
+        const b0 = best[r.event_id][kind], rel = (v - b0) / b0;
+        if (!miss || rel < miss.rel) miss = { event: r.event_id, kind, v, pr: b0, rel, comp: r.competition_id, date: d };
+      }
+    }
+  }
+
+  const yComps = comps.filter((c) => c.start_date.startsWith(yr)).sort((a, b) => a.start_date.localeCompare(b.start_date));
+  const prevComps = comps.filter((c) => c.start_date.startsWith(String(year - 1)));
+  const yRes = sorted.filter((r) => dateOf(r).startsWith(yr));
+  const prevPRs = (() => { // PR count in previous year, for comparison
+    const b = {}; let n = 0; const py = String(year - 1);
+    for (const r of sorted) {
+      const d = dateOf(r); if (d.slice(0, 4) > py) break;
+      b[r.event_id] = b[r.event_id] || { single: 0, average: 0 };
+      for (const kind of ["single", "average"]) {
+        const v = kind === "single" ? r.best : r.average;
+        if (v > 0 && (!b[r.event_id][kind] || v < b[r.event_id][kind])) { if (d.startsWith(py) && b[r.event_id][kind]) n++; b[r.event_id][kind] = v; }
+      }
+    }
+    return n;
+  })();
+
+  // attempts and time
+  let attempts = 0, solved = 0, dnf = 0, timeCs = 0, fmMoves = 0;
+  const perEvent = {};
+  const perComp = {};
+  for (const r of yRes) {
+    const pe = perEvent[r.event_id] ||= { event: r.event_id, attempts: 0, solved: 0, dnf: 0, rounds: 0, bestSingle: 0, bestAvg: 0, avgs: [] };
+    const pc = perComp[r.competition_id] ||= { attempts: 0, events: new Set(), medals: 0 };
+    pe.rounds++;
+    pc.events.add(r.event_id);
+    if (r.best > 0 && (!pe.bestSingle || r.best < pe.bestSingle)) pe.bestSingle = r.best;
+    if (r.average > 0) { pe.avgs.push(r.average); if (!pe.bestAvg || r.average < pe.bestAvg) pe.bestAvg = r.average; }
+    for (const a of r.attempts) {
+      if (a === 0 || a === -2) continue;
+      attempts++; pe.attempts++; pc.attempts++;
+      if (a === -1) { dnf++; pe.dnf++; continue; }
+      solved++; pe.solved++;
+      if (r.event_id === "333fm") fmMoves += a;
+      else if (r.event_id === "333mbf") { const tt = Math.floor(a / 100) % 1e5; if (tt !== 99999) timeCs += tt * 100; }
+      else if (r.event_id !== "333mbo") timeCs += a;
+    }
+  }
+  const events = Object.values(perEvent).sort((a, b) => b.attempts - a.attempts || b.rounds - a.rounds);
+
+  // medals (same rule as the WCA profile: podium in a final with a result)
+  const medalsList = yRes.filter((r) => isFinal(r) && r.pos >= 1 && r.pos <= 3 && r.best > 0)
+    .map((r) => ({ pos: r.pos, event: r.event_id, comp: r.competition_id, r }));
+  medalsList.forEach((m) => perComp[m.comp].medals++);
+  const medals = { gold: 0, silver: 0, bronze: 0 };
+  medalsList.forEach((m) => medals[["gold", "silver", "bronze"][m.pos - 1]]++);
+
+  const allTimeMedals = results.filter((r) => isFinal(r) && r.pos >= 1 && r.pos <= 3 && r.best > 0).length;
+
+  // records
+  const records = [];
+  for (const r of yRes) {
+    if (r.regional_single_record) records.push({ tag: r.regional_single_record, event: r.event_id, kind: "single", v: r.best, comp: r.competition_id });
+    if (r.regional_average_record) records.push({ tag: r.regional_average_record, event: r.event_id, kind: "average", v: r.average, comp: r.competition_id });
+  }
+
+  // finals and advancing
+  const finals = yRes.filter(isFinal).length;
+  const advanced = yRes.filter((r) => (ROUND_RANK[r.round_type_id] ?? 1) > 1 &&
+    yRes.some((o) => o.competition_id === r.competition_id && o.event_id === r.event_id && (ROUND_RANK[o.round_type_id] ?? 1) < ROUND_RANK[r.round_type_id])).length;
+
+  // glow-up: biggest % gain on a PR that already existed before the year
+  let glow = null;
+  for (const e of Object.keys(preYear)) {
+    if (e === "333mbf" || e === "333mbo") continue;
+    for (const kind of ["average", "single"]) {
+      const before = preYear[e][kind];
+      const yb = kind === "single" ? perEvent[e]?.bestSingle : perEvent[e]?.bestAvg;
+      if (before > 0 && yb > 0 && yb < before) {
+        const pct = (before - yb) / before;
+        const score = pct * (kind === "average" ? 1.15 : 1); // averages count a bit more
+        if (!glow || score > glow.score) glow = { event: e, kind, before, after: yb, pct, score };
+      }
+    }
+  }
+
+  // best standing PR set this year (by continental rank)
+  let star = null;
+  const pr = data.personal_records || {};
+  for (const p of prs) {
+    const rec = pr[p.event]?.[p.kind];
+    if (!rec || rec.best !== p.to) continue;
+    const key = [rec.continent_rank ?? 1e9, rec.world_rank ?? 1e9];
+    if (!star || key[0] < star.key[0] || (key[0] === star.key[0] && key[1] < star.key[1])) star = { ...p, rec, key };
+  }
+
+  // travel: home = the city competed in most often (all years)
+  let travel = null;
+  const withGeo = comps.filter((c) => typeof c.latitude_degrees === "number");
+  if (withGeo.length && yComps.length) {
+    const cityCount = {};
+    withGeo.forEach((c) => { const k = c.city + "|" + c.country_iso2; cityCount[k] = (cityCount[k] || 0) + 1; });
+    const homeKey = Object.entries(cityCount).sort((a, b) => b[1] - a[1])[0][0];
+    const homeComp = withGeo.find((c) => c.city + "|" + c.country_iso2 === homeKey);
+    const home = { lat: homeComp.latitude_degrees, lon: homeComp.longitude_degrees, city: homeComp.city };
+    let km = 0, far = null;
+    for (const c of yComps) {
+      if (typeof c.latitude_degrees !== "number") continue;
+      const d = kmBetween(home, { lat: c.latitude_degrees, lon: c.longitude_degrees });
+      km += 2 * d;
+      if (!far || d > far.d) far = { d, comp: c };
+    }
+    travel = { home, km, far };
+  }
+
+  const days = yComps.reduce((n, c) => n + 1 + Math.round((new Date(c.end_date) - new Date(c.start_date)) / 864e5), 0);
+  const cities = new Set(yComps.map((c) => c.city + "|" + c.country_iso2));
+  const countries = new Set(yComps.map((c) => c.country_iso2));
+  const monthCount = {};
+  yComps.forEach((c) => { const m = +c.start_date.slice(5, 7) - 1; monthCount[m] = (monthCount[m] || 0) + 1; });
+  const busiestMonth = Object.entries(monthCount).sort((a, b) => b[1] - a[1])[0];
+
+  // consistency: spread of the 3 counting solves in each ao5
+  const BLDFM = ["333bf", "444bf", "555bf", "333mbf", "333fm"];
+  const avgInfo = [];
+  for (const r of yRes) {
+    if (r.format_id !== "a" || BLDFM.includes(r.event_id) || !(r.average > 0)) continue;
+    const at = r.attempts.filter((a) => a !== 0);
+    if (at.length !== 5) continue;
+    const mid = at.map((a) => (a > 0 ? a : Infinity)).sort((a, b) => a - b).slice(1, 4);
+    if (!mid.every(Number.isFinite)) continue;
+    const mean = (mid[0] + mid[1] + mid[2]) / 3;
+    const sd = Math.sqrt(mid.reduce((n, a) => n + (a - mean) ** 2, 0) / 3);
+    avgInfo.push({ event: r.event_id, comp: r.competition_id, cv: sd / mean, mid, avg: r.average });
+  }
+  let consistency = null;
+  if (avgInfo.length >= 3) {
+    const by = avgInfo.slice().sort((a, b) => a.cv - b.cv);
+    consistency = { cv: avgInfo.reduce((n, a) => n + a.cv, 0) / avgInfo.length, n: avgInfo.length, tight: by[0], wild: by[by.length - 1] };
+  }
+
+  // luck meter: best single vs best average of the year, per event
+  let luck = null;
+  for (const e of Object.values(perEvent)) {
+    if (!e.bestSingle || !e.bestAvg || e.event === "333mbf") continue;
+    const gap = 1 - (e.event === "333fm" ? e.bestSingle * 100 : e.bestSingle) / e.bestAvg;
+    if (!luck || gap > luck.gap) luck = { event: e.event, single: e.bestSingle, avg: e.bestAvg, gap };
+  }
+
+  // then vs now: most-played event with an average at 2+ comps
+  let thenNow = null;
+  for (const e of events) {
+    const byComp = [];
+    for (const c of yComps) {
+      const a = yRes.filter((r) => r.competition_id === c.id && r.event_id === e.event && r.average > 0).map((r) => r.average);
+      if (a.length) byComp.push({ comp: c, avg: Math.min(...a) });
+    }
+    if (byComp.length >= 2) { thenNow = { event: e.event, first: byComp[0], last: byComp[byComp.length - 1] }; break; }
+  }
+
+  // longest gap between comps
+  let drought = null;
+  for (let i = 1; i < yComps.length; i++) {
+    const g = Math.round((new Date(yComps[i].start_date) - new Date(yComps[i - 1].end_date)) / 864e5);
+    if (!drought || g > drought.days) drought = { days: g, from: yComps[i - 1], to: yComps[i] };
+  }
+
+  // comp of the year: most PRs, then most attempts
+  const prByComp = {};
+  prs.filter((p) => p.from).forEach((p) => { prByComp[p.comp] = (prByComp[p.comp] || 0) + 1; });
+  const compOfYear = yComps.map((c) => ({ comp: c, prs: prByComp[c.id] || 0, attempts: perComp[c.id]?.attempts || 0, events: perComp[c.id]?.events.size || 0 }))
+    .sort((a, b) => b.prs - a.prs || b.attempts - a.attempts)[0] || null;
+
+  return {
+    person, year, comps: yComps, prevComps, prs, prevPRs, firstTimers: [...firstTimers], attempts, solved, dnf, timeCs, fmMoves,
+    events, medals, medalsList, allTimeMedals, records, finals, advanced, glow, star, travel, days, cities, countries,
+    busiestMonth: busiestMonth ? { month: +busiestMonth[0], n: busiestMonth[1] } : null,
+    consistency, luck, thenNow, drought, compOfYear, miss, pr,
+    perEvent, compById, yRes,
+  };
+}
+
+// Championship podiums: at a continental championship or nationals only eligible
+// competitors count, so e.g. 5th overall can be a championship bronze.
+// The WCA API has no championship flag, so the scope comes from the comp name.
+const CONTINENT_CHAMPS = [[/African Championship/i, "_Africa"], [/Asian Championship/i, "_Asia"], [/European Championship/i, "_Europe"],
+  [/North American Championship/i, "_North America"], [/South American Championship/i, "_South America"], [/Ocean(ic|ia) Championship/i, "_Oceania"]];
+function champScope(comp) {
+  const n = comp.name || "";
+  for (const [re, cont] of CONTINENT_CHAMPS) if (re.test(n)) return { continent: cont };
+  if (/Nationals|National Championship/i.test(n)) return { country: comp.country_iso2 };
+  return null; // world championships and normal comps: overall place is the podium place
+}
+function applyChampionships(S, compResults, continentOf) {
+  const meId = S.person.wca_id, list = [];
+  S.comps.forEach((comp, ci) => {
+    const res = compResults[ci], scope = champScope(comp);
+    for (const r of S.yRes) {
+      if (r.competition_id !== comp.id || !isFinal(r) || !(r.best > 0)) continue;
+      const eligible = (iso) => scope && (scope.continent ? continentOf[iso] === scope.continent : iso === scope.country);
+      if (scope && res && eligible(r.country_iso2)) {
+        const field = res.filter((o) => o.round_id === r.round_id && o.best > 0 && eligible(o.country_iso2));
+        const place = 1 + field.filter((o) => o.pos < r.pos && o.wca_id !== meId).length;
+        if (place <= 3) list.push({ pos: place, overall: r.pos, champ: true, event: r.event_id, comp: r.competition_id, r });
+      } else if (r.pos <= 3) list.push({ pos: r.pos, overall: r.pos, champ: false, event: r.event_id, comp: r.competition_id, r });
+    }
+  });
+  S.medalsList = list;
+  S.medals = { gold: 0, silver: 0, bronze: 0 };
+  list.forEach((m) => S.medals[["gold", "silver", "bronze"][m.pos - 1]]++);
+}
+
+// Head-to-head, buddy and rival from the full results of each competition of the year
+function computeSocial(meId, compResults, year) {
+  const people = new Map(); // id -> {name, iso2, shared, wins, losses, ties}
+  const everyone = new Set();
+  const newcomers = new Set();
+  let ahead = 0, faced = 0;
+  const together = new Map(); // id -> {name, iso2, comps}
+  for (const list of compResults) {
+    if (!list) continue;
+    const here = new Map();
+    for (const r of list) if (r.wca_id && r.wca_id !== meId) here.set(r.wca_id, r);
+    for (const [id, r] of here) {
+      const t = together.get(id) || { id, name: r.name, iso2: r.country_iso2, comps: 0 };
+      t.comps++; together.set(id, t);
+    }
+    const byRound = new Map();
+    for (const r of list) {
+      if (r.wca_id) everyone.add(r.wca_id);
+      if (r.wca_id && r.wca_id.startsWith(String(year)) && r.wca_id !== meId) newcomers.add(r.wca_id);
+      if (!byRound.has(r.round_id)) byRound.set(r.round_id, []);
+      byRound.get(r.round_id).push(r);
+    }
+    for (const round of byRound.values()) {
+      const me = round.find((r) => r.wca_id === meId);
+      if (!me) continue;
+      for (const o of round) {
+        if (o === me || !o.wca_id) continue;
+        faced++;
+        if (me.pos < o.pos) ahead++;
+        const p = people.get(o.wca_id) || { id: o.wca_id, name: o.name, iso2: o.country_iso2, shared: 0, wins: 0, losses: 0, ties: 0 };
+        p.shared++;
+        if (me.pos < o.pos) p.wins++; else if (me.pos > o.pos) p.losses++; else p.ties++;
+        people.set(o.wca_id, p);
+      }
+    }
+  }
+  everyone.delete(meId);
+  const list = [...people.values()];
+  if (!list.length) return null;
+  list.sort((a, b) => b.shared - a.shared || (b.wins + b.losses) - (a.wins + a.losses));
+  const buddy = list[0];
+  const rivals = list.filter((p) => p !== buddy && p.shared >= 3 && p.wins + p.losses >= 3)
+    .map((p) => ({ ...p, gap: Math.abs(p.wins - p.losses) / (p.wins + p.losses) }))
+    .sort((a, b) => a.gap - b.gap || b.shared - a.shared);
+  const bestie = [...together.values()].sort((a, b) => b.comps - a.comps || (people.get(b.id)?.shared || 0) - (people.get(a.id)?.shared || 0))[0] || null;
+  return { buddy, bestie, rival: rivals[0] || null, aheadPct: faced ? ahead / faced : null, ahead, faced, everyone: everyone.size, newcomers: newcomers.size };
+}
+
+function persona(S) {
+  const share = (ids) => S.events.filter((e) => ids.includes(e.event)).reduce((n, e) => n + e.attempts, 0) / Math.max(1, S.attempts);
+  const top = S.events[0]?.event;
+  const n = S.events.length;
+  if (n >= 12) return { emoji: "🧰", name: "The Completionist", text: `${n} different events in one year. If it's on the schedule, you're registered for it.` };
+  const BF = ["333bf", "444bf", "555bf", "333mbf"];
+  const bfAtt = S.events.filter((e) => BF.includes(e.event)).reduce((n, e) => n + e.attempts, 0);
+  const bfDnf = S.events.filter((e) => BF.includes(e.event)).reduce((n, e) => n + e.dnf, 0);
+  if (share(BF) >= 0.15 && bfAtt >= 6 && bfDnf / bfAtt >= 0.4) return { emoji: "🎲", name: "The BLD Gambler", text: `${Math.round(100 * bfDnf / bfAtt)}% of your blindfolded attempts were DNFs. You kept going for it anyway. No regrets.` };
+  if (share(BF) >= 0.18) return { emoji: "🙈", name: "The Blindfolded Mastermind", text: "You spent a big part of your year not looking at the cube. Your memo has its own memo." };
+  if (top === "clock") return { emoji: "⏰", name: "The Clockmaker", text: "Pins up, pins down. Clock was your most-played event, and you clearly don't mind the clicks." };
+  if (top === "333fm" || share(["333fm"]) >= 0.2) return { emoji: "✍️", name: "The Move Counter", text: "One hour, one scramble, one pen. You'd rather find a skeleton than turn fast." };
+  if (share(["444", "555", "666", "777"]) >= 0.35) return { emoji: "🧱", name: "The Big Cube Grinder", text: "Centres, edge pairing, parity, repeat. You put the hours in on the big ones." };
+  if (share(["minx", "sq1", "skewb", "pyram", "clock"]) >= 0.4) return { emoji: "🌀", name: "The Side-Event Specialist", text: "Cube-shaped is optional for you. Shape-shifters and corner-turners were your thing." };
+  if (share(["333"]) >= 0.5) return { emoji: "🟩", name: "The 3x3 Purist", text: "Half your attempts or more were plain 3x3. Why play other puzzles when the original is right there?" };
+  if (share(["333", "222", "333oh"]) >= 0.6) return { emoji: "⚡", name: "The Speed Demon", text: "Short solves and fast hands. Most of your year fit in a few seconds at a time." };
+  if (n >= 8) return { emoji: "🎯", name: "The All-Rounder", text: `${n} events and none of them neglected. You keep a lot of puzzles warmed up.` };
+  return { emoji: "🧊", name: "The Dedicated", text: "You picked your events and went deep on them." };
+}
+
+/* ---------------- slides ---------------- */
+function count(to, fmt) { return `<span class="count" data-to="${to}" data-fmt="${fmt || "int"}">${fmt === "dec1" ? "0.0" : "0"}</span>`; }
+
+function buildSlides(S, social) {
+  const P = S.person, fn = esc(firstName(P.name)), Y = S.year;
+  const asOf = Y === THIS_YEAR ? ` <span class="muted">(so far — ${NOW.getDate()} ${MONTHS[NOW.getMonth()].slice(0, 3)})</span>` : "";
+  const slides = [];
+  const add = (cls, html, seed) => slides.push({ cls, html, seed });
+
+  add("bg-purple", `
+    <div class="eyebrow pop">WCA Wrapped ${Y}</div>
+    <div class="h1 pop" style="--d:.15s">Hey ${fn}.</div>
+    <div class="h2 pop" style="--d:.35s">You turned a lot of plastic in ${Y}${asOf}.</div>
+    <div class="p pop" style="--d:.6s">${flag(P.country_iso2)} ${esc(P.wca_id)} · ${esc(P.country?.name || "")}</div>
+    <div class="note pop" style="--d:.9s">Tap to see how it went →</div>`, 3);
+
+  if (!S.comps.length) {
+    add("bg-dark", `
+      <div class="eyebrow pop">${Y}</div>
+      <div class="h1 pop" style="--d:.15s">No competitions in ${Y}… yet.</div>
+      <div class="p pop" style="--d:.4s">We couldn't find any posted results for you this year. Try another year from the start screen.</div>
+      <div class="end-actions interactive pop" style="--d:.6s"><button class="btn" onclick="backToLanding()">Pick another year</button></div>`, 5);
+    return slides;
+  }
+
+  // competitions
+  const dComps = S.comps.length - S.prevComps.length;
+  const cmp = S.prevComps.length ? (dComps > 0 ? `That's ${plural(dComps, "more comp")} than ${Y - 1}.` : dComps < 0 ? `${plural(-dComps, "fewer comp")} than ${Y - 1}, but who's counting.` : `Exactly as many as ${Y - 1}. Consistent.`) : "";
+  add("bg-green", `
+    <div class="eyebrow pop">Competitions</div>
+    <div class="h2 pop" style="--d:.1s">This year you showed up to</div>
+    <div class="big zoom">${count(S.comps.length)}</div>
+    <div class="h2 pop" style="--d:.4s">${S.comps.length === 1 ? "competition" : "competitions"}</div>
+    <div class="p pop" style="--d:.6s">${plural(S.days, "day")} of competing in ${plural(S.cities.size, "city", "cities")}${S.countries.size > 1 ? ` across ${plural(S.countries.size, "country", "countries")}` : ""}. ${cmp}</div>
+    <div class="chips pop" style="--d:.8s">${S.comps.map((c) => `<span class="chip">${flag(c.country_iso2)} ${esc(c.short_display_name || c.name)} · ${shortDate(c.start_date)}</span>`).join("")}</div>`, 11);
+
+  // travel
+  if (S.travel && S.travel.km >= 50) {
+    const t = S.travel, km = Math.round(t.km);
+    const marathon = (km / 42.195).toFixed(0);
+    add("bg-blue", `
+      <div class="eyebrow pop">On the road</div>
+      <div class="h2 pop" style="--d:.1s">Getting to comps and back took about</div>
+      <div class="big small zoom">${count(km)} km</div>
+      <div class="p pop" style="--d:.5s">Counted as round trips from ${esc(t.home.city)}, your most frequent comp city. That's roughly ${fmtInt(+marathon)} marathons, or ${Math.max(1, Math.round(km / 400.75))}% of the way around the Earth.</div>
+      ${t.far && t.far.d > 30 ? `<div class="tile pop" style="--d:.75s;margin-top:20px"><div class="k">Furthest trip</div><div class="val" style="font-size:22px">${flag(t.far.comp.country_iso2)} ${esc(t.far.comp.short_display_name || t.far.comp.name)}</div><div class="s">${fmtInt(t.far.d)} km from ${esc(t.home.city)} · ${esc(t.far.comp.city)}</div></div>` : ""}
+      <div class="note pop" style="--d:.9s">Straight-line distances, so the real number is higher.</div>`, 19);
+  }
+
+  // attempts & time
+  const songs = Math.max(1, Math.round(S.timeCs / 100 / 210));
+  add("bg-orange", `
+    <div class="eyebrow pop">Official attempts</div>
+    <div class="h2 pop" style="--d:.1s">You started the timer</div>
+    <div class="big zoom">${count(S.attempts)}</div>
+    <div class="h2 pop" style="--d:.4s">times on stage.</div>
+    <div class="grid2 pop" style="--d:.6s">
+      <div class="tile"><div class="k">Time solving</div><div class="val" style="font-size:24px">${fmtDuration(S.timeCs)}</div><div class="s">≈ ${plural(songs, "song")} on repeat</div></div>
+      <div class="tile"><div class="k">Success rate</div><div class="val">${S.attempts ? Math.round(100 * S.solved / S.attempts) : 0}%</div><div class="s">${fmtInt(S.solved)} solved, ${fmtInt(S.dnf)} DNF</div></div>
+    </div>
+    <div class="p pop" style="--d:.8s">${plural(S.days, "day")} at competitions, and only ${fmtDuration(S.timeCs)} of it was actual solving. The rest was waiting, judging and scrambling.</div>
+    ${S.fmMoves ? `<div class="note pop" style="--d:1s">Plus ${fmtInt(S.fmMoves)} moves written down in Fewest Moves (not in the time above).</div>` : ""}`, 23);
+
+  // top events, counted down from #5 to #1
+  const top = S.events.slice(0, 5), maxA = top[0]?.attempts || 1;
+  const t0 = top[0], rest = top.slice(1).reverse(), step = .45, tEnd = .45 + rest.length * step;
+  add("bg-pink", `
+    <div class="eyebrow pop">Your top events</div>
+    <div class="h2 pop" style="--d:.1s">${rest.length ? "Counting down your most-played events…" : "Your most-played event"}</div>
+    <div class="list">${rest.map((e, k) => `
+      <div class="row pop" style="--d:${.45 + k * step}s"><div class="n">${S.events.indexOf(e) + 1}</div>
+        <div class="t"><b>${esc(evName(e.event))}</b><div class="barfill" style="--w:${(e.attempts / maxA).toFixed(3)};--d:${.6 + k * step}s"></div></div>
+        <div class="v">${e.attempts}</div></div>`).join("")}</div>
+    <div class="h2 pop" style="--d:${tEnd + .2}s;margin-top:22px">…and your #1 event of ${Y}:</div>
+    <div class="${h1For(evName(t0.event))} zoom" style="--d:${tEnd + .6}s">${esc(evName(t0.event))}</div>
+    <div class="p pop" style="--d:${tEnd + 1}s">${plural(t0.attempts, "attempt")} in ${plural(t0.rounds, "round")}.${t0.bestAvg ? ` Best average ${fmtResult(t0.event, t0.bestAvg, true)},` : ""} best single ${fmtResult(t0.event, t0.bestSingle)}.</div>
+    <div class="note pop" style="--d:${tEnd + 1.2}s">${plural(S.events.length, "event")} in total, ranked by attempts.</div>`, 29);
+
+  // PRs
+  const prSingles = S.prs.filter((p) => p.from), newEvents = S.firstTimers;
+  const latestPR = {}; // keep only the final PR per event+kind
+  for (const p of S.prs) latestPR[p.event + p.kind] = { ...p, first: (latestPR[p.event + p.kind]?.first ?? p.from) };
+  const prRows = Object.values(latestPR).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+  if (S.prs.length) {
+    add("bg-lime", `
+      <div class="eyebrow pop">Personal records</div>
+      <div class="h2 pop" style="--d:.1s">You broke your own records</div>
+      <div class="big zoom">${count(prSingles.length)}</div>
+      <div class="h2 pop" style="--d:.4s">${prSingles.length === 1 ? "time" : "times"}${S.prevPRs ? ` <span class="muted">(${S.prevPRs} in ${Y - 1})</span>` : ""}.</div>
+      <div class="list">${prRows.map((p, i) => `
+        <div class="row pop" style="--d:${.6 + i * .1}s">
+          <div class="t"><b>${esc(evName(p.event))} ${p.kind}</b><small>${p.first ? `was ${fmtResult(p.event, p.first, p.kind === "average")}` : "first ever result"} · ${shortDate(p.date)}</small></div>
+          <div class="v">${fmtResult(p.event, p.to, p.kind === "average")}</div></div>`).join("")}</div>
+      ${newEvents.length ? `<div class="note pop" style="--d:1.3s">New this year: ${newEvents.map(evName).map(esc).join(", ")}.</div>` : ""}`, 31);
+  }
+
+  // glow up
+  if (S.glow && S.glow.pct >= 0.01) {
+    const g = S.glow;
+    add("bg-teal", `
+      <div class="eyebrow pop">Biggest glow-up</div>
+      <div class="h2 pop" style="--d:.1s">No event got better faster than</div>
+      <div class="${h1For(evName(g.event))} zoom" style="--d:.25s">${esc(evName(g.event))}</div>
+      <div class="vs pop" style="--d:.55s"><span class="old">${fmtResult(g.event, g.before, g.kind === "average")}</span><span class="arrow">→</span><span class="new">${fmtResult(g.event, g.after, g.kind === "average")}</span></div>
+      <div class="big small pop" style="--d:.8s">−${count((g.pct * 100).toFixed(1), "dec1")}%</div>
+      <div class="p pop" style="--d:1s">Your ${g.kind} PR at the start of ${Y} versus your best ${g.kind} this year.</div>`, 37);
+  }
+
+  // then vs now
+  if (S.thenNow) {
+    const tn = S.thenNow, d = (tn.first.avg - tn.last.avg) / tn.first.avg;
+    const name = (c) => esc(c.short_display_name || c.name);
+    add("bg-blue", `
+      <div class="eyebrow pop">Then vs now</div>
+      <div class="h2 pop" style="--d:.1s">${esc(evName(tn.event))} average at your first and last comp of ${Y}</div>
+      <div class="grid2 pop" style="--d:.4s">
+        <div class="tile"><div class="k">${shortDate(tn.first.comp.start_date)}</div><div class="val">${fmtResult(tn.event, tn.first.avg, true)}</div><div class="s">${name(tn.first.comp)}</div></div>
+        <div class="tile"><div class="k">${shortDate(tn.last.comp.start_date)}</div><div class="val">${fmtResult(tn.event, tn.last.avg, true)}</div><div class="s">${name(tn.last.comp)}</div></div>
+      </div>
+      <div class="big small pop" style="--d:.8s">${d > 0 ? "−" : "+"}${count((Math.abs(d) * 100).toFixed(1), "dec1")}%</div>
+      <div class="p pop" style="--d:1s">${d > 0.005 ? "Faster at the end of the year than at the start." : d < -0.005 ? "Slower than you started. Comp nerves don't care about your practice." : "Exactly where you started. Rock solid."}</div>`, 83);
+  }
+
+  // closest PR miss
+  if (S.miss && S.miss.rel <= 0.05) {
+    const m = S.miss, diff = m.v - m.pr, c = S.compById.get(m.comp);
+    add("bg-red", `
+      <div class="eyebrow pop">So close</div>
+      <div class="h2 pop" style="--d:.1s">Your closest PR miss</div>
+      <div class="big small zoom">${diff ? "+" + fmtDiff(m.event, m.kind, diff) : "Tied"}</div>
+      <div class="p pop" style="--d:.5s">${diff ? `That's how far your ${esc(evName(m.event))} ${m.kind} of ${fmtResult(m.event, m.v, m.kind === "average")} was from your PR of ${fmtResult(m.event, m.pr, m.kind === "average")}` : `Your ${esc(evName(m.event))} ${m.kind} of ${fmtResult(m.event, m.v, m.kind === "average")} tied your PR exactly`}, at ${esc(c?.short_display_name || m.comp)}. Painful.</div>`, 89);
+  }
+
+  // star result
+  if (S.star) {
+    const s = S.star, r = s.rec;
+    add("bg-dark", `
+      <div class="eyebrow pop">Your standout result</div>
+      <div class="h2 pop" style="--d:.1s">${esc(evName(s.event))} ${s.kind}</div>
+      <div class="big small zoom">${fmtResult(s.event, s.to, s.kind === "average")}</div>
+      <div class="p pop" style="--d:.45s">Set at ${esc(S.compById.get(s.comp)?.short_display_name || s.comp)} on ${shortDate(s.date)}. It's still your PR, and it ranks:</div>
+      <div class="grid2 pop" style="--d:.7s;grid-template-columns:1fr 1fr 1fr">
+        <div class="tile"><div class="k">${esc(P.country_iso2 || "NR")}</div><div class="val">#${fmtInt(r.country_rank)}</div><div class="s">in country</div></div>
+        <div class="tile"><div class="k">Continent</div><div class="val">#${fmtInt(r.continent_rank)}</div><div class="s">${esc((P.country?.continent_id || "").replace("_", ""))}</div></div>
+        <div class="tile"><div class="k">World</div><div class="val" style="font-size:24px">#${fmtInt(r.world_rank)}</div><div class="s">on Earth</div></div>
+      </div>
+      <div class="note pop" style="--d:.9s">Ranks are today's ranks, so they include everything up to now.</div>`, 41);
+  }
+
+  // where you stand (percentiles from the rankings mirror)
+  if (S.standing && S.standing.length) {
+    add("bg-green", `
+      <div class="eyebrow pop">Where you stand</div>
+      <div class="h2 pop" style="--d:.1s">Your PRs in your top events, against everyone ranked</div>
+      <div class="list">${S.standing.map((st, i) => `
+        <div class="row pop" style="--d:${.4 + i * .15}s">
+          <div class="t"><b>${esc(evName(st.event))} ${st.kind}</b><small>${[
+            st.countryTotal ? `Top ${topPct(st.rec.country_rank, st.countryTotal)}% in ${esc(P.country?.name || P.country_iso2)}` : "",
+            st.worldTotal ? `top ${topPct(st.rec.world_rank, st.worldTotal)}% in the world` : ""].filter(Boolean).join(" · ")}</small></div>
+          <div class="v">${fmtResult(st.event, st.rec.best, st.kind === "average")}</div></div>`).join("")}</div>
+      <div class="note pop" style="--d:1.2s">Current PRs and today's rankings, so this is where you stand right now.</div>`, 97);
+  }
+
+  // luck meter
+  if (S.luck && S.luck.gap >= 0.15) {
+    const l = S.luck, g = Math.round(l.gap * 100);
+    add("bg-orange", `
+      <div class="eyebrow pop">Luck meter</div>
+      <div class="h2 pop" style="--d:.1s">Your best ${esc(evName(l.event))} single this year was</div>
+      <div class="big small zoom">${g}% faster</div>
+      <div class="h2 pop" style="--d:.45s">than your best average.</div>
+      <div class="vs pop" style="--d:.7s"><span class="new" style="font-size:34px">${fmtResult(l.event, l.single)}</span><span class="arrow">vs</span><span class="new" style="font-size:34px">${fmtResult(l.event, l.avg, true)}</span></div>
+      <div class="p pop" style="--d:.9s">${g >= 35 ? "Suspiciously lucky. We're not saying it was a skip, but…" : g >= 22 ? "That single had some luck in it." : "A decent gap, nothing suspicious."}</div>`, 101);
+  }
+
+  // consistency
+  if (S.consistency) {
+    const c = S.consistency, pct = (c.cv * 100).toFixed(1);
+    const label = c.cv < 0.04 ? ["🎚️", "The Metronome"] : c.cv < 0.07 ? ["🧘", "Steady Hands"] : ["🌪️", "Chaos Mode"];
+    const counting = (a) => a.mid.map((v) => fmtResult(a.event, v)).join(" · ");
+    add("bg-purple", `
+      <div class="eyebrow pop">Consistency check</div>
+      <div class="persona-emoji zoom" style="--d:.15s;font-size:64px">${label[0]}</div>
+      <div class="h1 pop" style="--d:.35s">${label[1]}</div>
+      <div class="p pop" style="--d:.55s">Across ${c.n} averages, your three counting solves were typically ${pct}% apart from each other.</div>
+      <div class="tile pop" style="--d:.75s;margin-top:16px"><div class="k">Tightest average</div><div class="val" style="font-size:20px">${esc(evName(c.tight.event))}: ${counting(c.tight)}</div><div class="s">${esc(S.compById.get(c.tight.comp)?.short_display_name || "")}</div></div>
+      <div class="tile pop" style="--d:.9s;margin-top:10px"><div class="k">Wildest average</div><div class="val" style="font-size:20px">${esc(evName(c.wild.event))}: ${counting(c.wild)}</div><div class="s">${esc(S.compById.get(c.wild.comp)?.short_display_name || "")}</div></div>
+      <div class="note pop" style="--d:1.05s">Under 4% = Metronome, 4–7% = Steady Hands, over 7% = Chaos Mode. BLD and FMC left out.</div>`, 103);
+  }
+
+  // medals
+  const mTotal = S.medalsList.length;
+  if (mTotal) {
+    const rows = S.medalsList.slice(0, 8);
+    add("bg-gold", `
+      <div class="eyebrow pop">Podiums</div>
+      <div class="h2 pop" style="--d:.1s">You stood on the podium</div>
+      <div class="big zoom">${count(mTotal)}</div>
+      <div class="h2 pop" style="--d:.35s">${mTotal === 1 ? "time" : "times"} this year.</div>
+      <div class="medals pop" style="--d:.55s">
+        <div class="medal"><div class="disc gold">1</div><div class="c">${S.medals.gold}</div></div>
+        <div class="medal"><div class="disc silv">2</div><div class="c">${S.medals.silver}</div></div>
+        <div class="medal"><div class="disc brnz">3</div><div class="c">${S.medals.bronze}</div></div>
+      </div>
+      <div class="list">${rows.map((m, i) => `
+        <div class="row pop" style="--d:${.8 + i * .1}s"><div class="n">${["🥇", "🥈", "🥉"][m.pos - 1]}</div>
+          <div class="t"><b>${esc(evName(m.event))}</b><small>${m.champ ? `Championship podium${m.overall !== m.pos ? ` (${ordinal(m.overall)} overall)` : ""} · ` : ""}${esc(S.compById.get(m.comp)?.short_display_name || m.comp)}</small></div>
+          <div class="v">${fmtResult(m.event, m.r.average > 0 ? m.r.average : m.r.best, m.r.average > 0)}</div></div>`).join("")}</div>
+      ${mTotal > rows.length ? `<div class="note pop" style="--d:1.4s">+ ${mTotal - rows.length} more.</div>` : ""}`, 43);
+  } else if (S.finals) {
+    add("bg-gold", `
+      <div class="eyebrow pop">Finals</div>
+      <div class="h2 pop" style="--d:.1s">You competed in</div>
+      <div class="big zoom">${count(S.finals)}</div>
+      <div class="h2 pop" style="--d:.35s">final rounds.</div>
+      <div class="p pop" style="--d:.6s">${S.advanced ? `You made the cut into a later round ${plural(S.advanced, "time")}.` : ""} The podium's next.</div>`, 43);
+  }
+
+  // records
+  if (S.records.length) {
+    add("bg-red", `
+      <div class="eyebrow pop">Records</div>
+      <div class="h1 zoom" style="--d:.15s">You set ${plural(S.records.length, "regional record")}.</div>
+      <div class="list">${S.records.slice(0, 6).map((r, i) => `
+        <div class="row pop" style="--d:${.5 + i * .1}s"><div class="n" style="width:auto;font-size:18px">${esc(r.tag)}</div>
+          <div class="t"><b>${esc(evName(r.event))} ${r.kind}</b><small>${esc(S.compById.get(r.comp)?.short_display_name || r.comp)}</small></div>
+          <div class="v">${fmtResult(r.event, r.v, r.kind === "average")}</div></div>`).join("")}</div>`, 47);
+  }
+
+  // DNFs
+  if (S.dnf) {
+    const worst = S.events.slice().sort((a, b) => b.dnf - a.dnf)[0];
+    add("bg-dark", `
+      <div class="eyebrow pop">The cube had other plans</div>
+      <div class="big zoom">${count(S.dnf)}</div>
+      <div class="h2 pop" style="--d:.3s">${S.dnf === 1 ? "DNF" : "DNFs"} in ${Y}.</div>
+      <div class="p pop" style="--d:.55s">Most of them came in <b>${esc(evName(worst.event))}</b> (${worst.dnf} of ${worst.attempts} attempts). ${worst.event.includes("bf") ? "Blindfolded is like that." : "We'll call them learning experiences."}</div>`, 53);
+  }
+
+  // social
+  if (social) {
+    add("bg-blue", `
+      <div class="eyebrow pop">Your people</div>
+      <div class="h2 pop" style="--d:.1s">You shared a venue with</div>
+      <div class="big zoom">${count(social.everyone)}</div>
+      <div class="h2 pop" style="--d:.35s">cubers this year.</div>
+      ${social.aheadPct !== null ? `<div class="p pop" style="--d:.6s">In the rounds you competed in, you placed ahead of <b>${Math.round(social.aheadPct * 100)}%</b> of the field.</div>` : ""}
+      ${social.newcomers ? `<div class="note pop" style="--d:.85s">${plural(social.newcomers, "of them", "of them")} got their WCA ID in ${Y}. You were at some of their first comps.</div>` : ""}`, 59);
+
+    const b = social.buddy, rv = social.rival;
+    const h2h = (p) => `${p.wins}–${p.losses}${p.ties ? `–${p.ties}` : ""}`;
+    add("bg-purple", `
+      <div class="eyebrow pop">Cubing buddy</div>
+      <div class="h2 pop" style="--d:.1s">The person you shared the most rounds with:</div>
+      <div class="${h1For(cleanName(b.name))} zoom" style="--d:.3s">${flag(b.iso2)} ${esc(cleanName(b.name))}</div>
+      <div class="grid2 pop" style="--d:.6s">
+        <div class="tile"><div class="k">Rounds together</div><div class="val">${b.shared}</div></div>
+        <div class="tile"><div class="k">Head-to-head</div><div class="val">${h2h(b)}</div><div class="s">${b.wins > b.losses ? "you lead" : b.wins < b.losses ? "they lead" : "dead even"}</div></div>
+      </div>
+      ${rv ? `<div class="tile pop" style="--d:.85s;margin-top:12px"><div class="k">Closest rival</div><div class="val" style="font-size:22px">${flag(rv.iso2)} ${esc(cleanName(rv.name))}</div><div class="s">${h2h(rv)} over ${plural(rv.shared, "round")}. ${rv.wins === rv.losses ? "Perfectly tied." : "Too close to call."}</div></div>` : ""}
+      ${social.bestie ? (social.bestie.id === b.id
+        ? `<div class="note pop" style="--d:.95s">${esc(firstName(b.name))} is also your comp bestie: at ${social.bestie.comps} of your ${S.comps.length} comps.</div>`
+        : `<div class="tile pop" style="--d:.95s;margin-top:12px"><div class="k">Comp bestie</div><div class="val" style="font-size:22px">${flag(social.bestie.iso2)} ${esc(cleanName(social.bestie.name))}</div><div class="s">at ${social.bestie.comps} of your ${S.comps.length} comps</div></div>`) : ""}
+      <div class="note pop" style="--d:1.1s">Head-to-head = who placed higher in the same round (you–them).</div>`, 61);
+  }
+
+  // comp of the year
+  if (S.compOfYear && S.comps.length > 1) {
+    const cy = S.compOfYear, med = S.medalsList.filter((m) => m.comp === cy.comp.id).length;
+    const dr = S.drought;
+    add("bg-orange", `
+      <div class="eyebrow pop">Comp of the year</div>
+      <div class="${h1For(cy.comp.short_display_name || cy.comp.name)} zoom" style="--d:.15s">${flag(cy.comp.country_iso2)} ${esc(cy.comp.short_display_name || cy.comp.name)}</div>
+      <div class="p pop" style="--d:.45s">${cy.prs ? `${plural(cy.prs, "PR")}, the most of any comp this year. ` : ""}${plural(cy.attempts, "attempt")} across ${plural(cy.events, "event")}${med ? `, and you went home with ${plural(med, "podium")}` : ""}.</div>
+      <div class="grid2 pop" style="--d:.7s">
+        ${S.busiestMonth && S.comps.length > 2 ? `<div class="tile"><div class="k">Busiest month</div><div class="val" style="font-size:22px">${MONTHS[S.busiestMonth.month]}</div><div class="s">${plural(S.busiestMonth.n, "comp")}</div></div>` : ""}
+        ${dr && dr.days > 0 ? `<div class="tile"><div class="k">Longest drought</div><div class="val" style="font-size:22px">${plural(dr.days, "day")}</div><div class="s">${shortDate(dr.from.end_date)} → ${shortDate(dr.to.start_date)}</div></div>` : ""}
+      </div>`, 67);
+  }
+
+  // persona
+  const per = persona(S);
+  S.persona = per;
+  add("bg-pink", `
+    <div class="eyebrow pop">Your cubing personality</div>
+    <div class="persona-emoji zoom" style="--d:.2s">${per.emoji}</div>
+    <div class="h1 pop" style="--d:.45s">${esc(per.name)}</div>
+    <div class="p pop" style="--d:.7s">${esc(per.text)}</div>`, 71);
+
+  // summary
+  add("bg-dark", `
+    <div class="eyebrow pop">${esc(cleanName(P.name))} · WCA Wrapped ${Y}</div>
+    <div class="grid2 pop" style="--d:.15s">
+      <div class="tile"><div class="k">Comps</div><div class="val">${S.comps.length}</div></div>
+      <div class="tile"><div class="k">Attempts</div><div class="val">${fmtInt(S.attempts)}</div></div>
+      <div class="tile"><div class="k">PRs</div><div class="val">${prSingles.length}</div></div>
+      <div class="tile"><div class="k">Podiums</div><div class="val">${mTotal}</div></div>
+    </div>
+    <div class="tile pop" style="--d:.35s;margin-top:10px"><div class="k">Top events</div><div style="font-weight:800;font-size:16px;margin-top:6px;line-height:1.5">${S.events.slice(0, 5).map((e, i) => `${i + 1}. ${esc(evName(e.event))}`).join("<br>")}</div></div>
+    <div class="tile pop" style="--d:.5s;margin-top:10px"><div class="k">Personality</div><div style="font-weight:900;font-size:20px;margin-top:4px">${per.emoji} ${esc(per.name)}</div></div>
+    <div class="end-actions interactive pop" style="--d:.7s">
+      <button class="btn" type="button" onclick="downloadCard()">Save image</button>
+      <button class="btn ghost" type="button" onclick="copyLink()">Copy link</button>
+      <button class="btn ghost" type="button" onclick="backToLanding()">Another ID</button>
+    </div>`, 79);
+
+  return slides;
+}
+
+/* ---------------- story player ---------------- */
+let SL = [], cur = 0, STATS = null, SOCIAL = null;
+
+function showStory(slides) {
+  SL = slides;
+  $("slides").innerHTML = slides.map((s, i) =>
+    `<div class="slide ${s.cls}" data-i="${i}"><div class="stickers" data-seed="${s.seed}"></div><div class="content">${s.html}</div></div>`).join("");
+  $("slides").querySelectorAll(".stickers").forEach((el) => stickers(el, 9, +el.dataset.seed));
+  $("bars").innerHTML = slides.map(() => "<span></span>").join("");
+  $("landing").style.display = "none";
+  $("loading").style.display = "none";
+  $("story").style.display = "flex";
+  cur = -1;
+  go(0);
+}
+
+function go(i) {
+  if (i < 0 || i >= SL.length || i === cur) return;
+  cur = i;
+  const all = $("slides").children;
+  [...all].forEach((el, k) => {
+    const on = k === i;
+    if (on && !el.classList.contains("active")) {
+      // restart CSS animations
+      el.classList.remove("active"); void el.offsetWidth; el.classList.add("active");
+      runCounts(el);
+    } else if (!on) el.classList.remove("active");
+  });
+  [...$("bars").children].forEach((b, k) => { b.className = k < i ? "done" : k === i ? "cur" : ""; });
+  fitSlide(all[i]);
+  // keep the interactive buttons above the tap zones on slides that have them
+  const inter = all[i].querySelector(".interactive");
+  $("tapR").style.bottom = inter ? `${all[i].getBoundingClientRect().bottom - inter.getBoundingClientRect().top + 8}px` : "0";
+  $("tapL").style.bottom = $("tapR").style.bottom;
+}
+
+// shrink a slide's content when it is taller than the space under the top bar
+function fitSlide(slide) {
+  const c = slide.querySelector(".content");
+  c.style.transform = "";
+  const cs = getComputedStyle(slide);
+  const room = slide.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const k = Math.min(1, room / c.offsetHeight);
+  if (k < 1) c.style.transform = `scale(${k.toFixed(3)})`;
+}
+window.addEventListener("resize", () => { if (cur >= 0 && SL.length) fitSlide($("slides").children[cur]); });
+
+function runCounts(root) {
+  root.querySelectorAll(".count").forEach((el) => {
+    const to = parseFloat(el.dataset.to), dec = el.dataset.fmt === "dec1";
+    const show = (v) => { el.textContent = dec ? v.toFixed(1) : fmtInt(v); };
+    if (document.hidden || to === 0) { show(to); return; }
+    const t0 = performance.now(), dur = 1100 + Math.min(900, to * 2);
+    show(0);
+    const tick = () => {
+      const k = Math.min(1, (performance.now() - t0) / dur), e = 1 - Math.pow(1 - k, 4);
+      show(to * e);
+      if (k < 1) setTimeout(tick, 16); else show(to);
+    };
+    setTimeout(tick, 250);
+  });
+}
+
+$("tapR").addEventListener("click", () => go(cur + 1));
+$("tapL").addEventListener("click", () => go(cur - 1));
+document.addEventListener("keydown", (e) => {
+  if ($("story").style.display !== "flex") return;
+  if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); go(cur + 1); }
+  if (e.key === "ArrowLeft") go(cur - 1);
+  if (e.key === "Escape") backToLanding();
+});
+let touchX = null;
+$("stage").addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+$("stage").addEventListener("touchend", (e) => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX; touchX = null;
+  if (Math.abs(dx) > 50) { e.preventDefault(); go(cur + (dx < 0 ? 1 : -1)); }
+});
+$("closeBtn").addEventListener("click", () => backToLanding());
+
+function backToLanding() {
+  $("story").style.display = "none";
+  $("loading").style.display = "none";
+  $("landing").style.display = "flex";
+  history.replaceState(null, "", location.pathname);
+}
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1800); }
+
+function copyLink() {
+  const url = `${location.origin}${location.pathname}?id=${encodeURIComponent(STATS.person.wca_id)}&year=${STATS.year}`;
+  (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => toast("Link copied"), () => prompt("Copy this link:", url));
+}
+
+/* ---------------- shareable image ---------------- */
+function downloadCard() {
+  const S = STATS, W = 1080, H = 1920, c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  const g = x.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "#2a0f7a"); g.addColorStop(.55, "#8a1fb8"); g.addColorStop(1, "#ff2d87");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // stickers
+  let s = 17; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < 22; i++) {
+    const sz = 50 + rnd() * 110; x.save(); x.globalAlpha = .12 + rnd() * .2; x.fillStyle = CUBE[Math.floor(rnd() * 6)];
+    x.translate(rnd() * W, rnd() * H); x.rotate(rnd() * Math.PI);
+    x.beginPath(); x.roundRect(-sz / 2, -sz / 2, sz, sz, sz * .22); x.fill(); x.restore();
+  }
+  const F = '"Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif';
+  x.fillStyle = "#fff"; x.textBaseline = "top";
+  x.font = `800 34px ${F}`; x.globalAlpha = .85; x.fillText(`WCA WRAPPED ${S.year}`.split("").join(String.fromCharCode(8202)), 80, 100); x.globalAlpha = 1;
+  x.font = `900 92px ${F}`;
+  const nm = cleanName(S.person.name);
+  wrapText(x, nm, 80, 160, W - 160, 96, 2);
+  x.font = `700 36px ${F}`; x.globalAlpha = .8;
+  x.fillText(`${S.person.wca_id} · ${S.person.country?.name || ""}`, 80, nm.length > 18 ? 370 : 275); x.globalAlpha = 1;
+
+  const tiles = [["Comps", S.comps.length], ["Attempts", fmtInt(S.attempts)], ["PRs", S.prs.filter((p) => p.from).length], ["Podiums", S.medalsList.length]];
+  const ty = 470;
+  tiles.forEach(([k, v], i) => {
+    const tx = 80 + (i % 2) * 470, yy = ty + Math.floor(i / 2) * 250;
+    x.fillStyle = "rgba(0,0,0,.25)"; x.beginPath(); x.roundRect(tx, yy, 450, 225, 34); x.fill();
+    x.fillStyle = "#fff"; x.globalAlpha = .75; x.font = `800 30px ${F}`; x.fillText(k.toUpperCase(), tx + 36, yy + 34);
+    x.globalAlpha = 1; x.font = `900 110px ${F}`; x.fillText(String(v), tx + 32, yy + 80);
+  });
+
+  let y = 1000;
+  x.fillStyle = "rgba(0,0,0,.25)"; x.beginPath(); x.roundRect(80, y, 920, 470, 34); x.fill();
+  x.fillStyle = "#fff"; x.globalAlpha = .75; x.font = `800 30px ${F}`; x.fillText("TOP EVENTS", 116, y + 34); x.globalAlpha = 1;
+  S.events.slice(0, 5).forEach((e, i) => {
+    x.font = `900 52px ${F}`; x.fillText(`${i + 1}`, 116, y + 90 + i * 72);
+    x.font = `800 48px ${F}`; x.fillText(evName(e.event), 180, y + 92 + i * 72);
+    x.globalAlpha = .75; x.font = `700 36px ${F}`; x.textAlign = "right"; x.fillText(`${e.attempts}`, 964, y + 100 + i * 72); x.textAlign = "left"; x.globalAlpha = 1;
+  });
+
+  y = 1500;
+  x.fillStyle = "rgba(0,0,0,.25)"; x.beginPath(); x.roundRect(80, y, 920, 200, 34); x.fill();
+  x.fillStyle = "#fff"; x.globalAlpha = .75; x.font = `800 30px ${F}`; x.fillText("CUBING PERSONALITY", 116, y + 34); x.globalAlpha = 1;
+  x.font = `900 58px ${F}`; x.fillText(`${S.persona.emoji} ${S.persona.name}`, 116, y + 90);
+
+  x.globalAlpha = .6; x.font = `700 28px ${F}`; x.fillText("Data: World Cube Association", 80, 1790); x.globalAlpha = 1;
+
+  c.toBlob((blob) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = `wca-wrapped-${S.year}-${S.person.wca_id}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, "image/png");
+}
+function wrapText(x, text, X, Y, maxW, lh, maxLines) {
+  const words = text.split(" "); let line = "", n = 0;
+  for (const w of words) {
+    const t = line ? line + " " + w : w;
+    if (x.measureText(t).width > maxW && line) { x.fillText(line, X, Y + n * lh); line = w; if (++n >= maxLines) return; }
+    else line = t;
+  }
+  if (line) x.fillText(line, X, Y + n * lh);
+}
+
+/* ---------------- load ---------------- */
+// Daily mirror of the official WCA export; its rank files carry the number of people ranked
+const MIRROR = "https://raw.githubusercontent.com/robiningelbrecht/wca-rest-api/refs/heads/v1/rank";
+async function fetchStanding(S) {
+  const picks = [];
+  for (const e of S.events) {
+    const rec = S.pr?.[e.event];
+    if (!rec || e.event === "333mbo") continue;
+    const kind = rec.average ? "average" : "single";
+    picks.push({ event: e.event, kind, rec: rec[kind] });
+    if (picks.length >= 4) break;
+  }
+  const total = (region, p) => getJSON(`${MIRROR}/${region}/${p.kind}/${p.event}.json`).then((d) => d.total || null, () => null);
+  const out = await Promise.all(picks.map(async (p) => {
+    const [countryTotal, worldTotal] = await Promise.all([total(S.person.country_iso2, p), total("world", p)]);
+    return { ...p, countryTotal, worldTotal };
+  }));
+  return out.filter((p) => p.countryTotal || p.worldTotal);
+}
+
+const LOAD_MSGS = ["Scrambling your year…", "Checking the scorecards…", "Counting your PRs…", "Finding your rival…", "Polishing the medals…"];
+async function wrap(id, year) {
+  $("err").textContent = "";
+  $("landing").style.display = "none";
+  $("loading").style.display = "flex";
+  let mi = 0; $("loadMsg").textContent = LOAD_MSGS[0];
+  const timer = setInterval(() => { $("loadMsg").textContent = LOAD_MSGS[++mi % LOAD_MSGS.length]; }, 1100);
+  try {
+    const base = `${API}/persons/${encodeURIComponent(id)}`;
+    const [p, results, comps, countries] = await Promise.all([getJSON(base), getJSON(`${base}/results`), getJSON(`${base}/competitions`),
+      getJSON(`${API}/countries`).catch(() => [])]);
+    const data = { person: p.person, personal_records: p.personal_records, comps, results };
+    STATS = computeStats(data, year);
+    if (STATS.allTimeMedals !== p.medals?.total) console.warn("medal count differs from WCA profile", STATS.allTimeMedals, p.medals);
+    SOCIAL = null;
+    if (STATS.comps.length) {
+      const [compRes, standing] = await Promise.all([
+        Promise.all(STATS.comps.map((c) => getJSON(`${API}/competitions/${encodeURIComponent(c.id)}/results`).catch(() => null))),
+        fetchStanding(STATS).catch(() => [])]);
+      STATS.standing = standing;
+      SOCIAL = computeSocial(p.person.wca_id, compRes, year);
+      const continentOf = Object.fromEntries(countries.map((c) => [c.iso2, c.continent_id]));
+      applyChampionships(STATS, compRes, continentOf);
+    }
+    clearInterval(timer);
+    history.replaceState(null, "", `${location.pathname}?id=${encodeURIComponent(p.person.wca_id)}&year=${year}`);
+    $("who").innerHTML = `${flag(p.person.country_iso2)} ${esc(cleanName(p.person.name))}`;
+    showStory(buildSlides(STATS, SOCIAL));
+  } catch (e) {
+    clearInterval(timer);
+    console.error(e);
+    backToLanding();
+    $("wcaId").value = id;
+    $("err").textContent = e.code === 404 ? `No WCA profile found for ${id}.` : `Couldn't load from the WCA (${e.message}). Check your connection and try again.`;
+  }
+}
+
+/* ---------------- init ---------------- */
+(function init() {
+  stickers($("landStickers"), 18, 5);
+  stickers($("loadStickers"), 14, 9);
+  $("spinCube").innerHTML = Array.from({ length: 9 }, (_, i) => `<i style="background:${CUBE[(i * 5 + 1) % 6]};animation-delay:${i * .08}s"></i>`).join("");
+  const sel = $("year");
+  for (let y = THIS_YEAR; y >= 2003; y--) sel.insertAdjacentHTML("beforeend", `<option value="${y}">${y}</option>`);
+  sel.addEventListener("change", () => { $("landYear").textContent = sel.value; });
+  $("landYear").textContent = THIS_YEAR;
+  $("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const id = $("wcaId").value.trim().toUpperCase();
+    if (!/^\d{4}[A-Z]{4}\d{2}$/.test(id)) { $("err").textContent = "A WCA ID looks like 1982THAI01: 4 digits, 4 letters, 2 digits."; return; }
+    wrap(id, +sel.value);
+  });
+  const q = new URLSearchParams(location.search);
+  const qid = (q.get("id") || "").toUpperCase(), qy = +q.get("year") || THIS_YEAR;
+  if (/^\d{4}[A-Z]{4}\d{2}$/.test(qid)) { sel.value = String(qy); $("landYear").textContent = qy; wrap(qid, qy); }
+})();
+</script>
+</body>
+</html>
